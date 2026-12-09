@@ -78,35 +78,12 @@ if ($user) {
     }
 }
 
-$cardThemes = [
-    'Futsal' => [
-        'badge_bg'  => '#DCFCE7',
-        'badge_txt' => '#166534',
-        'loc_txt'   => '#059669',
-        'btn_bg'    => '#10B981',
-        'btn_txt'   => '#052E16',
-    ],
-    'Voli' => [
-        'badge_bg'  => '#FEF3C7',
-        'badge_txt' => '#92400E',
-        'loc_txt'   => '#D97706',
-        'btn_bg'    => '#F59E0B',
-        'btn_txt'   => '#451A03',
-    ],
-    'Badminton' => [
-        'badge_bg'  => '#DBEAFE',
-        'badge_txt' => '#1E40AF',
-        'loc_txt'   => '#0284C7',
-        'btn_bg'    => '#0284C7',
-        'btn_txt'   => '#FFFFFF',
-    ],
-    'Basket' => [
-        'badge_bg'  => '#FFEDD5',
-        'badge_txt' => '#9A3412',
-        'loc_txt'   => '#EA580C',
-        'btn_bg'    => '#EA580C',
-        'btn_txt'   => '#FFFFFF',
-    ],
+$unifiedTheme = [
+    'badge_bg'  => '#DBEAFE',
+    'badge_txt' => '#1E40AF',
+    'loc_txt'   => '#059669',
+    'btn_bg'    => '#10B981',
+    'btn_txt'   => '#052E16',
 ];
 ?>
 <!DOCTYPE html>
@@ -145,16 +122,17 @@ $cardThemes = [
         .arena-img { width: 100%; height: 185px; object-fit: cover; display: block; }
         .arena-body { padding: 18px; display: flex; flex-direction: column; flex: 1; background: #FFFFFF; }
         .arena-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
-        .arena-loc { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; }
+        .arena-loc { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: #059669; }
         .verified-pill { background: #DCFCE7; color: #166534; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
         .arena-title { margin: 0 0 8px; font-size: 18px; font-weight: 800; color: #0F172A; }
-        .sport-badge { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-bottom: 10px; width: fit-content; }
+        .sport-badge { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-bottom: 10px; width: fit-content; background: #DBEAFE; color: #1E40AF; }
         .arena-info-box { background: #F8FAFC; border: 1px solid #F1F5F9; padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; }
         .arena-desc { font-size: 13px; color: #1E293B; line-height: 1.45; margin: 0 0 5px; }
         .arena-addr { font-size: 12px; color: #64748B; margin: 0; }
         .arena-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid #F1F5F9; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
         .price-txt { font-size: 14.5px; font-weight: 800; color: #0F172A; }
-        .btn-slot { text-decoration: none; padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 800; }
+        .btn-slot { text-decoration: none; padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 800; background: #10B981; color: #052E16; }
+        .btn-slot:hover { background: #059669; color: #FFFFFF; }
         .side-stack { display: flex; flex-direction: column; gap: 20px; }
         .side-card { background: #FFFFFF; border-radius: 18px; padding: 20px; box-shadow: 0 6px 20px rgba(15,23,42,.06); border: 1px solid #E2E8F0; border-top: 4px solid #4F46E5; }
         .match-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #F1F5F9; font-size: 13px; }
@@ -228,18 +206,17 @@ $cardThemes = [
 
         <div class="cards-grid">
             <?php foreach ($arenas as $ar): ?>
-                <?php $t = $cardThemes[$ar['sport_name']] ?? $cardThemes['Futsal']; ?>
                 <article class="arena-card">
                     <img src="<?= htmlspecialchars($ar['photo_url']) ?>" alt="Lapangan <?= htmlspecialchars($ar['sport_name']) ?> Unggul Sport Center" class="arena-img">
                     <div class="arena-body">
                         <div class="arena-meta">
-                            <span class="arena-loc" style="color:<?= $t['loc_txt'] ?>;"><?= htmlspecialchars($ar['area']) ?> • <?= (int)$ar['court_count'] ?> LAPANGAN</span>
+                            <span class="arena-loc"><?= htmlspecialchars($ar['area']) ?> • <?= (int)$ar['court_count'] ?> LAPANGAN</span>
                             <?php if ((int)$ar['is_verified'] === 1): ?>
                                 <span class="verified-pill">Terverifikasi</span>
                             <?php endif; ?>
                         </div>
                         <h3 class="arena-title"><?= htmlspecialchars($ar['venue_name']) ?> — <?= htmlspecialchars($ar['sport_name']) ?></h3>
-                        <span class="sport-badge" style="background:<?= $t['badge_bg'] ?>;color:<?= $t['badge_txt'] ?>;">
+                        <span class="sport-badge">
                             <?= htmlspecialchars($ar['sport_name']) ?> • <?= htmlspecialchars($ar['hall_name']) ?>
                         </span>
                         <div class="arena-info-box">
@@ -248,7 +225,7 @@ $cardThemes = [
                         </div>
                         <div class="arena-foot">
                             <span class="price-txt">Mulai Rp <?= number_format((int)$ar['min_rate'], 0, ',', '.') ?>/jam</span>
-                            <a href="venue_detail.php?venue_id=<?= (int)$ar['venue_id'] ?>&sport=<?= urlencode($ar['sport_name']) ?>" class="btn-slot" style="background:<?= $t['btn_bg'] ?>;color:<?= $t['btn_txt'] ?>;">Cek Slot</a>
+                            <a href="venue_detail.php?venue_id=<?= (int)$ar['venue_id'] ?>&sport=<?= urlencode($ar['sport_name']) ?>" class="btn-slot">Cek Slot</a>
                         </div>
                     </div>
                 </article>
@@ -259,11 +236,11 @@ $cardThemes = [
     <aside class="side-stack">
         <div class="side-card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                <span style="font-size:11px;font-weight:800;color:#4F46E5;text-transform:uppercase;">Turnamen Basket</span>
+                <span style="font-size:11px;font-weight:800;color:#4F46E5;text-transform:uppercase;">Turnamen Terbaru</span>
                 <a href="events.php" style="font-size:12px;font-weight:700;color:#4F46E5;text-decoration:none;">Semua Event</a>
             </div>
             <?php if ($event): ?>
-                <span class="sport-badge" style="background:#FFEDD5;color:#9A3412;"><?= htmlspecialchars($event['sport_name']) ?> • <?= htmlspecialchars($event['format']) ?></span>
+                <span class="sport-badge"><?= htmlspecialchars($event['sport_name']) ?> • <?= htmlspecialchars($event['format']) ?></span>
                 <h3 style="margin:0 0 4px;font-size:18px;font-weight:800;color:#0F172A;"><?= htmlspecialchars($event['title']) ?></h3>
                 <p style="margin:0 0 14px;font-size:12px;color:#475569;">Mulai <?= htmlspecialchars($event['start_date']) ?> • Biaya Rp <?= number_format((int)$event['fee'], 0, ',', '.') ?></p>
                 <div style="font-size:11px;font-weight:800;color:#4F46E5;margin-bottom:6px;">HASIL &amp; JADWAL PERTANDINGAN</div>
