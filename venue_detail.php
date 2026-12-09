@@ -127,7 +127,7 @@ $flash = getFlash();
           <div style="padding:24px;">
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <span class="eyebrow"><?= e($venue['area']) ?>, Malang</span>
-              <span class="badge badge-accent">1 Ruangan Bersama: <?= e($venue['sports_list']) ?></span>
+              <span class="badge badge-accent">Hall Utama Multi-Sport: <?= e($venue['sports_list']) ?></span>
               <span class="badge <?= $venue['booking_policy'] === 'instant' ? 'badge-ok' : 'badge-warn' ?>">
                 <?= $venue['booking_policy'] === 'instant' ? 'Konfirmasi Instan' : 'Perlu Persetujuan Admin' ?>
               </span>
