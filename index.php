@@ -178,7 +178,7 @@ $cardThemes = [
     </a>
     <nav class="nav-links">
         <a href="index.php" class="active">Beranda</a>
-        <a href="#arena">Gedung GOR</a>
+        <a href="venue_detail.php?venue_id=1">Gedung GOR</a>
         <a href="events.php">Turnamen</a>
         <a href="cari_lawan.php">Cari Lawan</a>
         <?php if ($user): ?>
