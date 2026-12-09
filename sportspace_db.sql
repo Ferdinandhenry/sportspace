@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 08, 2026 at 12:57 AM
+-- Generation Time: Dec 09, 2026 at 06:19 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -46,7 +46,8 @@ INSERT INTO `admin_logs` (`log_id`, `admin_id`, `module`, `action`, `created_at`
 (4, 1, 'Pengguna', 'Mengubah status aktif user #2 -> 1', '2026-12-06 10:18:15'),
 (5, 1, 'Turnamen', 'Mengubah status turnamen #2 -> published', '2026-12-06 10:18:45'),
 (6, 1, 'Keuangan', 'Mengubah status pembayaran #2 -> paid', '2026-12-06 10:18:55'),
-(7, 1, 'Keuangan', 'Mengubah status pembayaran #3 -> paid', '2026-12-06 10:19:04');
+(7, 1, 'Keuangan', 'Mengubah status pembayaran #3 -> paid', '2026-12-06 10:19:04'),
+(8, 1, 'Keuangan', 'Mengubah status pembayaran #6 -> paid', '2026-12-09 04:59:03');
 
 -- --------------------------------------------------------
 
@@ -77,7 +78,8 @@ INSERT INTO `bookings` (`booking_id`, `facility_id`, `user_id`, `booking_date`, 
 (2, 4, 3, '2026-12-07', 16, 18, 170000, 'Latihan Ganda Putra Unggul Sport Center', 'approved', NULL, '2026-12-06 09:59:13'),
 (3, 3, 3, '2026-12-06', 18, 20, 300000, 'Sparring Voli Komunitas Malang', 'pending', NULL, '2026-12-06 09:59:13'),
 (4, 4, 3, '2026-12-08', 18, 19, 85000, 'fun cuy', 'approved', NULL, '2026-12-06 10:10:00'),
-(5, 6, 3, '2026-12-08', 9, 10, 250000, 'santay men', 'approved', NULL, '2026-12-07 10:27:40');
+(5, 6, 3, '2026-12-08', 9, 10, 250000, 'santay men', 'approved', NULL, '2026-12-07 10:27:40'),
+(6, 2, 3, '2026-12-21', 16, 20, 700000, 'Coach Justin fc', 'approved', NULL, '2026-12-09 04:55:06');
 
 -- --------------------------------------------------------
 
@@ -89,10 +91,12 @@ CREATE TABLE `events` (
   `event_id` int(11) NOT NULL,
   `organizer_id` int(11) NOT NULL,
   `sport_id` int(11) NOT NULL,
+  `category` varchar(100) DEFAULT NULL,
   `title` varchar(160) NOT NULL,
   `event_type` varchar(40) NOT NULL DEFAULT 'tournament',
   `format` varchar(80) NOT NULL DEFAULT 'Half Round Robin + Playoff',
   `quota` int(11) NOT NULL DEFAULT 12,
+  `max_players` int(11) NOT NULL DEFAULT 12,
   `fee` int(11) NOT NULL DEFAULT 500000,
   `start_date` date NOT NULL,
   `end_date` date NOT NULL,
@@ -104,9 +108,9 @@ CREATE TABLE `events` (
 -- Dumping data for table `events`
 --
 
-INSERT INTO `events` (`event_id`, `organizer_id`, `sport_id`, `title`, `event_type`, `format`, `quota`, `fee`, `start_date`, `end_date`, `description`, `status`) VALUES
-(1, 2, 4, 'Elite Pro Championship', 'tournament', 'Half Round Robin + Playoff', 12, 500000, '2026-12-07', '2026-12-12', 'Kejuaraan bola basket antar klub elite nasional di Lapangan Basket Utama (Court A) Unggul Sport Center dengan sistem Half Round Robin + Playoff.', 'published'),
-(2, 2, 3, 'Sunib Badminton Cup', 'tournament', 'knockout', 8, 300000, '2026-12-09', '2026-12-12', 'total hadiah :\r\nJuara 1 = 5jt\r\nJuara 2 = 2,5jt\r\nJuara 3 : 1jt', 'published');
+INSERT INTO `events` (`event_id`, `organizer_id`, `sport_id`, `category`, `title`, `event_type`, `format`, `quota`, `max_players`, `fee`, `start_date`, `end_date`, `description`, `status`) VALUES
+(1, 2, 4, 'Putra (Men\'s Basketball)', 'Elite Pro Championship', 'tournament', 'Half Round Robin + Playoff', 12, 12, 500000, '2026-12-07', '2026-12-12', 'Kejuaraan bola basket antar klub elite nasional di Lapangan Basket Utama (Court A) Unggul Sport Center dengan sistem Half Round Robin + Playoff.', 'published'),
+(2, 2, 3, 'Ganda Putra (Men\'s Doubles) — MD', 'Sunib Badminton Cup', 'tournament', 'knockout', 8, 4, 300000, '2026-12-09', '2026-12-12', 'total hadiah :\r\nJuara 1 = 5jt\r\nJuara 2 = 2,5jt\r\nJuara 3 : 1jt', 'published');
 
 -- --------------------------------------------------------
 
@@ -231,7 +235,8 @@ INSERT INTO `payments` (`payment_id`, `ref_type`, `ref_id`, `user_id`, `amount`,
 (2, 'booking', 2, 3, 170000, 'Virtual Account Mandiri', '8950808560002', 'paid', '2026-12-06 17:18:55'),
 (3, 'booking', 3, 3, 300000, 'Virtual Account BNI', '8277008560003', 'paid', '2026-12-06 17:19:04'),
 (4, 'booking', 4, 3, 85000, 'Virtual Account BCA', '8801008560004', 'paid', '2026-12-06 17:10:19'),
-(5, 'booking', 5, 3, 250000, 'Virtual Account BCA', '8801008560005', 'paid', '2026-12-07 17:29:45');
+(5, 'booking', 5, 3, 250000, 'Virtual Account BCA', '8801008560005', 'paid', '2026-12-07 17:29:45'),
+(6, 'booking', 6, 3, 700000, 'Virtual Account BRI', '2621508560006', 'paid', '2026-12-09 11:59:03');
 
 -- --------------------------------------------------------
 
@@ -457,13 +462,13 @@ ALTER TABLE `venues`
 -- AUTO_INCREMENT for table `admin_logs`
 --
 ALTER TABLE `admin_logs`
-  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- AUTO_INCREMENT for table `bookings`
 --
 ALTER TABLE `bookings`
-  MODIFY `booking_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `booking_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `events`
@@ -493,7 +498,7 @@ ALTER TABLE `matches`
 -- AUTO_INCREMENT for table `payments`
 --
 ALTER TABLE `payments`
-  MODIFY `payment_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `payment_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `sparring_requests`
