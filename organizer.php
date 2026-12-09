@@ -10,14 +10,35 @@ if (($_SESSION['email'] ?? '') === 'organizer@sportspace.id' && ($_SESSION['name
 $userId   = (int)$_SESSION['user_id'];
 $userName = $_SESSION['name'];
 
+function resolveMaxPlayersBySportId(int $sportId): int {
+    if ($sportId === 3) return 4;  // Badminton
+    if ($sportId === 1) return 14; // Futsal
+    return 12;                     // Voli & Basket
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['action'] ?? '';
 
     if ($act === 'create_event') {
-        $spId = (int)$_POST['sport_id'];
-        $stmt = $pdo->prepare("INSERT INTO events (organizer_id, sport_id, title, format, quota, fee, start_date, end_date, description, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')");
-        $stmt->execute([$userId, $spId, trim($_POST['title']), $_POST['format'], (int)$_POST['quota'], (int)$_POST['fee'], $_POST['start_date'], $_POST['end_date'], trim($_POST['description'])]);
-        setFlash('Turnamen baru berhasil dibuat dan langsung ditayangkan!');
+        $spId       = (int)$_POST['sport_id'];
+        $category   = trim($_POST['category'] ?? '');
+        $maxPlayers = resolveMaxPlayersBySportId($spId);
+
+        $stmt = $pdo->prepare("INSERT INTO events (organizer_id, sport_id, category, title, format, quota, max_players, fee, start_date, end_date, description, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')");
+        $stmt->execute([
+            $userId,
+            $spId,
+            $category,
+            trim($_POST['title']),
+            $_POST['format'],
+            (int)$_POST['quota'],
+            $maxPlayers,
+            (int)$_POST['fee'],
+            $_POST['start_date'],
+            $_POST['end_date'],
+            trim($_POST['description'])
+        ]);
+        setFlash("Turnamen baru berhasil dibuat ($category · maks. $maxPlayers pemain) dan langsung ditayangkan!");
     }
 
     if ($act === 'save_score') {
@@ -119,7 +140,13 @@ $flash = getFlash();
               <tbody>
                 <?php foreach ($myEvents as $ev): ?>
                   <tr>
-                    <td><strong><?= e($ev['title']) ?></strong><div style="font-size:12px;color:var(--ink-muted);">Mulai <?= e($ev['start_date']) ?> · HTM <?= rupiah($ev['fee']) ?></div></td>
+                    <td>
+                      <strong><?= e($ev['title']) ?></strong>
+                      <?php if (!empty($ev['category'])): ?>
+                        <div style="font-size:11.5px;color:var(--indigo);font-weight:700;margin-top:2px;"><?= e($ev['category']) ?> · Maks. <?= (int)($ev['max_players'] ?? 12) ?> Pemain</div>
+                      <?php endif; ?>
+                      <div style="font-size:12px;color:var(--ink-muted);">Mulai <?= e($ev['start_date']) ?> · HTM <?= rupiah($ev['fee']) ?></div>
+                    </td>
                     <td><span class="badge <?= sportBadgeClass($ev['sport_name']) ?>"><?= e($ev['sport_name']) ?></span> <span class="badge badge-neutral"><?= strtoupper(e($ev['format'])) ?></span></td>
                     <td class="tabular"><strong><?= (int)$ev['reg_count'] ?> / <?= (int)$ev['quota'] ?></strong> Tim</td>
                     <td><span class="badge <?= $ev['status'] === 'published' ? 'badge-ok' : 'badge-warn' ?>"><?= strtoupper($ev['status']) ?></span></td>
@@ -189,7 +216,7 @@ $flash = getFlash();
           <div class="form-row">
             <div class="field">
               <label>Cabang Olahraga</label>
-              <select name="sport_id" class="select">
+              <select name="sport_id" id="orgSportSelect" onchange="syncOrgCategory()" class="select">
                 <option value="4">Basket</option>
                 <option value="1">Futsal</option>
                 <option value="2">Voli</option>
@@ -203,6 +230,16 @@ $flash = getFlash();
                 <option value="Knockout">Sistem Gugur</option>
                 <option value="Round Robin">Round Robin</option>
               </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Kategori Pertandingan</label>
+              <select name="category" id="orgCategorySelect" class="select" required></select>
+            </div>
+            <div class="field">
+              <label>Maks. Pemain / Tim</label>
+              <input type="text" id="orgMaxPlayersInfo" class="input tabular" readonly />
             </div>
           </div>
           <div class="form-row">
@@ -245,5 +282,31 @@ $flash = getFlash();
       </div>
     </div>
   </main>
+
+  <script>
+    const ORG_RULES = {
+      '1': { max: '14 Pemain', cats: ["Putra (Men's Futsal)", "Putri (Women's Futsal)"] },
+      '2': { max: '12 Pemain', cats: ["Putra (Men's Volleyball)", "Putri (Women's Volleyball)"] },
+      '3': { max: '4 Pemain',  cats: ["Tunggal Putra (Men's Singles) — MS", "Tunggal Putri (Women's Singles) — WS", "Ganda Putra (Men's Doubles) — MD", "Ganda Putri (Women's Doubles) — WD", "Ganda Campuran (Mixed Doubles) — XD"] },
+      '4': { max: '12 Pemain', cats: ["Putra (Men's Basketball)", "Putri (Women's Basketball)"] }
+    };
+
+    function syncOrgCategory() {
+      const spId = document.getElementById('orgSportSelect').value;
+      const catSelect = document.getElementById('orgCategorySelect');
+      const maxInfo = document.getElementById('orgMaxPlayersInfo');
+      const rule = ORG_RULES[spId] || ORG_RULES['4'];
+
+      maxInfo.value = rule.max;
+      catSelect.innerHTML = '';
+      rule.cats.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        catSelect.appendChild(opt);
+      });
+    }
+    document.addEventListener('DOMContentLoaded', syncOrgCategory);
+  </script>
 </body>
 </html>
