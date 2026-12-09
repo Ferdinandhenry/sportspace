@@ -7,7 +7,14 @@ if (($_SESSION['email'] ?? '') === 'admin@sportspace.id' && ($_SESSION['name'] ?
     $pdo->prepare("UPDATE users SET name = 'Bryan Adams' WHERE email = 'admin@sportspace.id'")->execute();
 }
 
+$adminId   = (int)$_SESSION['user_id'];
 $adminName = $_SESSION['name'] ?? 'Bryan Adams';
+
+function adminMaxPlayersBySportId(int $sportId): int {
+    if ($sportId === 3) return 4;  // Badminton
+    if ($sportId === 1) return 14; // Futsal
+    return 12;                     // Voli & Basket
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['action'] ?? '';
@@ -48,6 +55,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare("UPDATE bookings SET status = ?, reject_reason = ? WHERE booking_id = ?")->execute([$status, $reason, $bid]);
         logAdminActivity($pdo, 'Booking', "Mengubah status booking #$bid -> $status");
         setFlash("Booking #$bid diubah menjadi " . strtoupper($status) . ".");
+    }
+
+    if ($act === 'create_event_admin') {
+        $spId       = (int)$_POST['sport_id'];
+        $category   = trim($_POST['category'] ?? '');
+        $title      = trim($_POST['title']);
+        $format     = $_POST['format'];
+        $quota      = (int)$_POST['quota'];
+        $maxPlayers = adminMaxPlayersBySportId($spId);
+        $fee        = (int)$_POST['fee'];
+        $startDate  = $_POST['start_date'];
+        $endDate    = $_POST['end_date'];
+        $desc       = trim($_POST['description'] ?? '');
+
+        $pdo->prepare("INSERT INTO events (organizer_id, sport_id, category, title, format, quota, max_players, fee, start_date, end_date, description, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')")
+            ->execute([$adminId, $spId, $category, $title, $format, $quota, $maxPlayers, $fee, $startDate, $endDate, $desc]);
+        logAdminActivity($pdo, 'Turnamen', "Membuat dan memublikasikan turnamen '$title' ($category)");
+        setFlash("Turnamen '$title' ($category · maks. $maxPlayers pemain) berhasil dibuat dan dipublikasikan.");
+    }
+
+    if ($act === 'delete_event_admin') {
+        $eid = (int)$_POST['event_id'];
+        $pdo->prepare("DELETE FROM matches WHERE event_id = ?")->execute([$eid]);
+        $pdo->prepare("DELETE FROM event_registrations WHERE event_id = ?")->execute([$eid]);
+        $pdo->prepare("DELETE FROM events WHERE event_id = ?")->execute([$eid]);
+        logAdminActivity($pdo, 'Turnamen', "Menghapus turnamen #$eid beserta data terkait");
+        setFlash("Turnamen #$eid berhasil dihapus.");
     }
 
     if ($act === 'moderate_event') {
@@ -310,25 +344,86 @@ $flash           = getFlash();
           </div>
 
         <?php elseif ($modul === 'turnamen'): ?>
+          <div class="panel" style="margin-bottom:22px;">
+            <span class="eyebrow" style="color:var(--indigo);">Kompetisi Resmi GOR</span>
+            <h2 style="font-size:19px;margin:4px 0 14px;">Buat Turnamen Baru (Admin)</h2>
+            <form method="POST">
+              <input type="hidden" name="action" value="create_event_admin" />
+              <div class="form-row">
+                <div class="field"><label>Judul Turnamen</label><input type="text" name="title" class="input" required placeholder="Contoh: Malang Badminton Open 2026" /></div>
+                <div class="field">
+                  <label>Cabang Olahraga</label>
+                  <select name="sport_id" id="adminSportSelect" onchange="syncAdminCategory()" class="select">
+                    <option value="3">Badminton</option>
+                    <option value="1">Futsal</option>
+                    <option value="2">Voli</option>
+                    <option value="4">Basket</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Format</label>
+                  <select name="format" class="select">
+                    <option value="Knockout">Sistem Gugur</option>
+                    <option value="Half Round Robin + Playoff">Half Round Robin + Playoff</option>
+                    <option value="Round Robin">Round Robin</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label>Kategori Pertandingan</label>
+                  <select name="category" id="adminCategorySelect" class="select" required></select>
+                </div>
+                <div class="field">
+                  <label>Maks. Pemain / Tim</label>
+                  <input type="text" id="adminMaxPlayersInfo" class="input tabular" readonly />
+                </div>
+                <div class="field"><label>Kuota Tim</label><input type="number" name="quota" class="input" value="8" min="2" required /></div>
+              </div>
+              <div class="form-row">
+                <div class="field"><label>Biaya Pendaftaran (Rp)</label><input type="number" name="fee" class="input" value="300000" step="10000" required /></div>
+                <div class="field"><label>Tanggal Mulai</label><input type="date" name="start_date" class="input" value="<?= date('Y-m-d', strtotime('+3 days')) ?>" required /></div>
+                <div class="field"><label>Tanggal Selesai</label><input type="date" name="end_date" class="input" value="<?= date('Y-m-d', strtotime('+6 days')) ?>" required /></div>
+              </div>
+              <div class="field"><label>Ketentuan &amp; Hadiah</label><textarea name="description" rows="2" class="textarea" placeholder="Sistem pertandingan dan rincian hadiah"></textarea></div>
+              <button type="submit" class="btn btn-primary">+ Buat &amp; Publikasikan Turnamen</button>
+            </form>
+          </div>
+
           <div class="panel">
             <h2 style="font-size:19px;margin-bottom:14px;">Kelola Turnamen &amp; Koreksi Skor Pertandingan</h2>
             <div class="table-wrap" style="margin-bottom:22px;">
               <table>
-                <thead><tr><th>Turnamen</th><th>Cabang</th><th>Organizer</th><th>Status</th><th>Tindakan</th></tr></thead>
+                <thead><tr><th>Turnamen</th><th>Cabang &amp; Kategori</th><th>Organizer</th><th>Status</th><th>Tindakan</th></tr></thead>
                 <tbody>
                   <?php foreach ($events as $ev): ?>
                     <tr>
-                      <td><strong><?= e($ev['title']) ?></strong><div style="font-size:12px;color:var(--ink-muted);">Mulai <?= e($ev['start_date']) ?> · Kuota <?= $ev['quota'] ?></div></td>
-                      <td><span class="badge <?= sportBadgeClass($ev['sport_name']) ?>"><?= e($ev['sport_name']) ?></span></td>
-                      <td><?= e($ev['org_name']) ?></td>
+                      <td>
+                        <strong><?= e($ev['title']) ?></strong>
+                        <div style="font-size:12px;color:var(--ink-muted);">Mulai <?= e($ev['start_date']) ?> · Kuota <?= (int)$ev['quota'] ?> · Maks. <?= (int)($ev['max_players'] ?? 12) ?> Pemain</div>
+                      </td>
+                      <td>
+                        <span class="badge <?= sportBadgeClass($ev['sport_name']) ?>"><?= e($ev['sport_name']) ?></span>
+                        <?php if (!empty($ev['category'])): ?>
+                          <div style="font-size:11.5px;color:var(--ink-muted);margin-top:3px;"><?= e($ev['category']) ?></div>
+                        <?php endif; ?>
+                      </td>
+                      <td><?= e($ev['org_name'] ?? $adminName) ?></td>
                       <td><span class="badge <?= $ev['status'] === 'published' ? 'badge-ok' : 'badge-warn' ?>"><?= strtoupper($ev['status']) ?></span></td>
                       <td>
-                        <form method="POST" style="display:flex;gap:6px;">
-                          <input type="hidden" name="action" value="moderate_event" />
-                          <input type="hidden" name="event_id" value="<?= $ev['event_id'] ?>" />
-                          <button type="submit" name="status" value="published" class="btn btn-xs btn-primary">Publish</button>
-                          <button type="submit" name="status" value="suspended" class="btn btn-xs btn-danger">Suspend</button>
-                        </form>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                          <form method="POST" style="display:flex;gap:6px;">
+                            <input type="hidden" name="action" value="moderate_event" />
+                            <input type="hidden" name="event_id" value="<?= $ev['event_id'] ?>" />
+                            <button type="submit" name="status" value="published" class="btn btn-xs btn-primary">Publish</button>
+                            <button type="submit" name="status" value="suspended" class="btn btn-xs btn-dark">Suspend</button>
+                          </form>
+                          <form method="POST" onsubmit="return confirm('Yakin ingin menghapus turnamen ini beserta data pesertanya?');">
+                            <input type="hidden" name="action" value="delete_event_admin" />
+                            <input type="hidden" name="event_id" value="<?= $ev['event_id'] ?>" />
+                            <button type="submit" class="btn btn-xs btn-danger">Hapus</button>
+                          </form>
+                        </div>
                       </td>
                     </tr>
                   <?php endforeach; ?>
@@ -354,6 +449,32 @@ $flash           = getFlash();
               <?php endforeach; ?>
             </div>
           </div>
+
+          <script>
+            const ADMIN_RULES = {
+              '1': { max: '14 Pemain', cats: ["Putra (Men's Futsal)", "Putri (Women's Futsal)"] },
+              '2': { max: '12 Pemain', cats: ["Putra (Men's Volleyball)", "Putri (Women's Volleyball)"] },
+              '3': { max: '4 Pemain',  cats: ["Tunggal Putra (Men's Singles) — MS", "Tunggal Putri (Women's Singles) — WS", "Ganda Putra (Men's Doubles) — MD", "Ganda Putri (Women's Doubles) — WD", "Ganda Campuran (Mixed Doubles) — XD"] },
+              '4': { max: '12 Pemain', cats: ["Putra (Men's Basketball)", "Putri (Women's Basketball)"] }
+            };
+
+            function syncAdminCategory() {
+              const spId = document.getElementById('adminSportSelect').value;
+              const catSelect = document.getElementById('adminCategorySelect');
+              const maxInfo = document.getElementById('adminMaxPlayersInfo');
+              const rule = ADMIN_RULES[spId] || ADMIN_RULES['3'];
+
+              maxInfo.value = rule.max;
+              catSelect.innerHTML = '';
+              rule.cats.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                catSelect.appendChild(opt);
+              });
+            }
+            document.addEventListener('DOMContentLoaded', syncAdminCategory);
+          </script>
 
         <?php elseif ($modul === 'keuangan'): ?>
           <div class="panel">
